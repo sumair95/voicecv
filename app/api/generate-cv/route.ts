@@ -8,7 +8,7 @@ import {
 import { fetchExemplars } from "@/lib/cv-models/exemplars";
 import { getAuthContext } from "@/lib/api/auth";
 import { handle } from "@/lib/api/handle";
-import { badRequest, ok, paymentRequired, unauthorized } from "@/lib/api/respond";
+import { badRequest, notFound, ok, paymentRequired, unauthorized } from "@/lib/api/respond";
 import { LIMITS, take } from "@/lib/rate-limit";
 import { FREE_CV_LIMIT } from "@/lib/premium";
 import { isCompAccount } from "@/lib/premium/access";
@@ -145,9 +145,39 @@ export const POST = handle("generate-cv", async ({ req, log }) => {
     );
   }
 
-  const body = (await req.json()) as RequestBody;
-  if (!Array.isArray(body.qaPairs) || body.qaPairs.length === 0) {
+  const body = (await req.json().catch(() => null)) as RequestBody | null;
+  if (!body || !Array.isArray(body.qaPairs) || body.qaPairs.length === 0) {
     return badRequest("qaPairs required");
+  }
+  // Input caps + enum validation before any paid model call (audit P1 #7).
+  const LANGUAGES: Language[] = ["en", "ar", "ur", "it"];
+  if (!LANGUAGES.includes(body.language)) return badRequest("Invalid language");
+  if (body.qaPairs.length > 12) return badRequest("Too many answers");
+  let totalChars = 0;
+  for (const qa of body.qaPairs) {
+    if (typeof qa?.question !== "string" || typeof qa?.answer !== "string") {
+      return badRequest("Invalid qaPairs");
+    }
+    if (qa.question.length > 500 || qa.answer.length > 4000) {
+      return badRequest("Answer too long");
+    }
+    totalChars += qa.question.length + qa.answer.length;
+  }
+  if (totalChars > 20000) return badRequest("Answers too long");
+  if (body.cvId !== undefined && (typeof body.cvId !== "string" || body.cvId.length > 64)) {
+    return badRequest("Invalid cvId");
+  }
+  // Regeneration is only free for a CV that exists AND belongs to this user.
+  // Verify ownership BEFORE the model call — a made-up cvId previously skipped
+  // the free-CV limit and generated unlimited CVs at our cost (audit P1 #5).
+  if (body.cvId) {
+    const { data: existing } = await supabase
+      .from("cvs")
+      .select("id")
+      .eq("id", body.cvId)
+      .eq("user_id", user.id)
+      .single();
+    if (!existing) return notFound("CV not found");
   }
 
   // Free-CV limit — only for brand-new CVs (regenerating an existing one is

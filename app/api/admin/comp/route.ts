@@ -35,11 +35,11 @@ export const GET = handle("admin-comp-get", async ({ req }) => {
 
   const admin = createAdminClient();
   const [{ data: settings }, { data: emails }] = await Promise.all([
-    admin.from("app_settings").select("comp_enabled, free_mode").eq("id", 1).single(),
+    admin.from("app_settings").select("comp_enable, free_mode").eq("id", 1).single(),
     admin.from("comp_accounts").select("email, note, created_at").order("created_at", { ascending: false }),
   ]);
   return ok({
-    comp_enabled: settings?.comp_enabled ?? false,
+    comp_enabled: settings?.comp_enable ?? false,
     free_mode: settings?.free_mode ?? false,
     emails: emails ?? [],
   });
@@ -75,7 +75,7 @@ export const POST = handle("admin-comp-post", async ({ req, log }) => {
     const enabled = body.enabled === true;
     const { error } = await admin
       .from("app_settings")
-      .update({ comp_enabled: enabled, updated_at: new Date().toISOString() })
+      .update({ comp_enable: enabled, updated_at: new Date().toISOString() })
       .eq("id", 1);
     if (error) throw error;
     log.info("comp toggle", { enabled, by: gate.user.email });

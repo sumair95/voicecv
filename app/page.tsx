@@ -22,6 +22,8 @@ import { Navbar } from "@/components/Navbar";
 import { VideoDemo } from "@/components/VideoDemo";
 import { ImpactCounters } from "@/components/ImpactCounters";
 import { useLanguage } from "@/components/LanguageProvider";
+import { useFreeMode } from "@/hooks/useFreeMode";
+import { CV_PACK_PRICE_USD_CENTS, FORMAL_PHOTO_PRICE_USD_CENTS, PREMIUM_PRICE_USD_CENTS } from "@/lib/premium";
 import {
   SAMPLE_CONSTRUCTION,
   SAMPLE_DRIVER,
@@ -139,6 +141,8 @@ function SampleCVs({ caption }: { caption: string }) {
 
 export default function LandingPage() {
   const { t, lang } = useLanguage();
+  const freeMode = useFreeMode();
+  const price = (cents: number) => `$${(cents / 100).toFixed(0)}`;
 
   const features = [
     { icon: Mic, titleKey: "landing.feature1.title", descKey: "landing.feature1.desc" },
@@ -224,7 +228,7 @@ export default function LandingPage() {
                     </span>
                   </div>
                   <p className="text-sm font-medium text-white/90">
-                    {t("rec.questionOf", { n: 2, total: 5 })}
+                    {t("rec.questionOf", { n: 2, total: 9 })}
                   </p>
                   <p className="text-base font-semibold leading-relaxed text-white">
                     {lang === "ar"
@@ -353,6 +357,34 @@ export default function LandingPage() {
         </div>
       </section>
 
+
+      {/* Pricing — hidden while free mode is on (everything is free then) */}
+      {!freeMode && (
+        <section id="pricing" className="container py-20">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="text-3xl font-bold tracking-tight text-foreground md:text-4xl">{t("pricing.title")}</h2>
+            <p className="mt-3 text-lg text-muted-foreground">{t("pricing.subtitle")}</p>
+          </div>
+          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { name: t("pricing.free"), amount: "$0", desc: t("pricing.free.desc"), highlight: false },
+              { name: t("pricing.cvpack"), amount: price(CV_PACK_PRICE_USD_CENTS), desc: t("pricing.cvpack.desc"), highlight: false },
+              { name: t("pricing.premium"), amount: price(PREMIUM_PRICE_USD_CENTS), desc: t("pricing.premium.desc"), highlight: true },
+              { name: t("pricing.photo"), amount: price(FORMAL_PHOTO_PRICE_USD_CENTS), desc: t("pricing.photo.desc"), highlight: false },
+            ].map((plan) => (
+              <Card key={plan.name} className={`h-full transition hover:-translate-y-1 hover:shadow-lg ${plan.highlight ? "border-teal/60 ring-1 ring-teal/40" : "border-border/60"}`}>
+                <CardContent className="flex h-full flex-col p-6">
+                  <h3 className="font-semibold text-foreground">{plan.name}</h3>
+                  <p className="mt-3 text-4xl font-extrabold text-foreground">{plan.amount}<span className="ms-1 text-sm font-medium text-muted-foreground">{t("pricing.once")}</span></p>
+                  <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">{plan.desc}</p>
+                  <Button asChild className="mt-6 w-full bg-teal hover:bg-teal-600"><Link href="/signup">{t("landing.cta.primary")}</Link></Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Final CTA */}
       <section className="container py-20">
         <div className="relative overflow-hidden rounded-3xl bg-navy-900 px-8 py-16 text-center text-white">
@@ -373,6 +405,11 @@ export default function LandingPage() {
       <footer className="border-t border-border/60 bg-card">
         <div className="container flex flex-col items-center justify-between gap-3 py-6 text-sm text-muted-foreground md:flex-row">
           <span>{t("landing.footer.copyright")}</span>
+          <nav className="flex items-center gap-4">
+            <Link href="/privacy" className="hover:text-foreground hover:underline">Privacy</Link>
+            <Link href="/terms" className="hover:text-foreground hover:underline">Terms</Link>
+            <Link href="/contact" className="hover:text-foreground hover:underline">Contact</Link>
+          </nav>
           <span className="flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-teal" />
             {t("landing.trust.powered")}
