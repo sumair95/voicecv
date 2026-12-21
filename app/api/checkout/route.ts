@@ -1,7 +1,9 @@
 import { getStripe } from "@/lib/stripe";
 import { getAuthContext } from "@/lib/api/auth";
 import { handle } from "@/lib/api/handle";
-import { ok, unauthorized } from "@/lib/api/respond";
+import { badRequest, ok, unauthorized } from "@/lib/api/respond";
+import { LIMITS, take } from "@/lib/rate-limit";
+import { NextResponse } from "next/server";
 import { logEvent } from "@/lib/analytics-server";
 import {
   PREMIUM_PRICE_USD_CENTS,
@@ -39,8 +41,21 @@ export const POST = handle("checkout", async ({ req, log }) => {
   const { user, supabase } = await getAuthContext(req);
   if (!user) return unauthorized();
 
-  const body = (await req.json().catch(() => ({}))) as { pack?: PackId };
-  const pack: PackId = body.pack && PACKS[body.pack] ? body.pack : "premium";
+  const rate = await take(`checkout:${user.id}`, LIMITS.checkout);
+  if (!rate.ok) {
+    return NextResponse.json(
+      { error: "Too many checkout attempts. Try again in a minute." },
+      { status: 429, headers: { "Retry-After": String(Math.ceil((rate.resetAt - Date.now()) / 1000)) } },
+    );
+  }
+  const body = (await req.json().catch(() => ({}))) as { pack?: string };
+  // Strict enum — "__proto__"/"constructor" previously passed a truthiness
+  // check on PACKS and 500'd on undefined price fields (audit P1 #12).
+  const PACK_IDS: PackId[] = ["cv", "premium", "photo"];
+  if (body.pack !== undefined && !PACK_IDS.includes(body.pack as PackId)) {
+    return badRequest("Invalid pack");
+  }
+  const pack: PackId = (body.pack as PackId | undefined) ?? "premium";
   const info = PACKS[pack];
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://vocv.app";

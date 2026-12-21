@@ -19,9 +19,21 @@ const notoUrdu = Noto_Nastaliq_Urdu({
 });
 
 export const metadata: Metadata = {
-  title: "VoiceCV — Speak. We Write. You Succeed.",
+  metadataBase: new URL("https://www.vocv.app"),
+  title: {
+    default: "VoiceCV — Speak. We Write. You Succeed.",
+    template: "%s | VoiceCV",
+  },
   description:
-    "AI-powered trilingual CV generator. Turn a 5-minute voice recording into a professional CV — free, in English, Arabic, or Urdu.",
+    "Turn a 5-minute voice recording into a professional CV in Italian, English, Arabic, or Urdu. Start free — no writing needed.",
+  openGraph: {
+    title: "VoiceCV — Speak. We Write. You Succeed.",
+    description:
+      "Turn a 5-minute voice recording into a professional CV in Italian, English, Arabic, or Urdu.",
+    url: "https://www.vocv.app",
+    siteName: "VoiceCV",
+    type: "website",
+  },
 };
 
 export default function RootLayout({

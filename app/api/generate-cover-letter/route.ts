@@ -35,8 +35,11 @@ export const POST = handle("generate-cover-letter", async ({ req, log }) => {
     );
   }
 
-  const body = (await req.json()) as Body;
-  if (!body.cvId) return badRequest("cvId required");
+  const body = (await req.json().catch(() => null)) as Body | null;
+  if (!body?.cvId || typeof body.cvId !== "string") return badRequest("cvId required");
+  if ((body.targetRole?.length ?? 0) > 120 || (body.company?.length ?? 0) > 120) {
+    return badRequest("Input too long");
+  }
 
   const { data: cvRow } = await supabase
     .from("cvs")

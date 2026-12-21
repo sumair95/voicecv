@@ -12,12 +12,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { useLanguage } from "@/components/LanguageProvider";
 import { createClient } from "@/lib/supabase/client";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 function LoginForm() {
   const { t } = useLanguage();
   const router = useRouter();
   const params = useSearchParams();
-  const redirectTo = params.get("redirectTo") ?? "/dashboard";
+  const redirectTo = safeRedirectPath(params.get("redirectTo"));
   // Set by the signup page when the account needs email confirmation.
   const awaitingConfirm = params.get("confirm") === "1";
 
@@ -43,7 +44,7 @@ function LoginForm() {
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=${redirectTo}` },
+      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}` },
     });
     if (error) {
       console.error("[google-signin]", error);
